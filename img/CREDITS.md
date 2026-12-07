@@ -9,7 +9,7 @@ All images remain the property of their respective photographers and are used he
 | `img/dishes/zaalouk.jpg` | Moroccan zaalouk (eggplant salad) | Polina Tankilevitch | https://www.pexels.com/photo/5848488/ |
 | `img/dishes/briouat.jpg` | Cheese & herb briouats | alleksana | https://www.pexels.com/photo/4113833/ |
 | `img/dishes/harira.jpg` | Harira soup | ROMAN ODINTSOV | https://www.pexels.com/photo/4551514/ |
-| `img/dishes/tagine.jpg` | Chicken tagine with preserved lemon | ROMAN ODINTSOV | https://www.pexels.com/photo/5754757/ |
+| `img/dishes/tagine.jpg` | Chicken tagine with preserved lemon and olives | Zak Chapman | https://www.pexels.com/photo/2287524/ |
 | `img/dishes/lamb.jpg` | Slow-cooked lamb with prunes | ROMAN ODINTSOV | https://www.pexels.com/photo/4551929/ |
 | `img/dishes/seabass.jpg` | Chermoula sea bass | Markus Winkler | https://www.pexels.com/photo/14376513/ |
 | `img/dishes/couscous.jpg` | Royal couscous | Valeria Boltneva | https://www.pexels.com/photo/14537683/ |
