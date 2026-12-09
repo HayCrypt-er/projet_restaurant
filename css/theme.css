@@ -1536,6 +1536,10 @@ table {
   color: var(--sidebar-ink);
 }
 
+.sidebar-scrim {
+  display: none;
+}
+
 .main {
   display: flex;
   flex-direction: column;
@@ -3025,6 +3029,17 @@ table {
   background: var(--surface-sunken);
 }
 
+.role-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.role-card-head .badge {
+  flex: 0 0 auto;
+}
+
 .role-card strong {
   display: block;
   color: var(--ink);
@@ -3032,7 +3047,7 @@ table {
   text-transform: capitalize;
 }
 
-.role-card span {
+.role-card > span {
   display: block;
   margin-top: 2px;
   color: var(--ink-3);
@@ -3620,6 +3635,7 @@ table {
   .app-shell.nav-open .sidebar { transform: none; }
   .sidebar-close { display: grid; place-items: center; }
   .sidebar-scrim {
+    display: block;
     position: fixed;
     inset: 0;
     z-index: 45;

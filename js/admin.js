@@ -118,8 +118,9 @@
 
   function syncBrand() {
     const s = Store.getSettings();
-    $$('[data-brand-name]').forEach(el => { el.textContent = s.name; });
-    document.title = `Admin · ${s.name}`;
+    const name = (s.restaurant && s.restaurant.name) || 'Dar Zellige';
+    $$('[data-brand-name]').forEach(el => { el.textContent = name; });
+    document.title = `Admin · ${name}`;
   }
 
   function syncUser() {
@@ -1083,7 +1084,7 @@
 
     $('#rolesGrid').innerHTML = roles.map(role => {
       const count = accounts.filter(a => a.role === role).length;
-      return `<div class="role-card"><strong>${roleLabel(role)} <span class="badge no-dot" style="float:right">${count}</span></strong><span>${roleDesc(role)}</span></div>`;
+      return `<div class="role-card"><div class="role-card-head"><strong>${roleLabel(role)}</strong><span class="badge no-dot">${count}</span></div><span>${roleDesc(role)}</span></div>`;
     }).join('');
   }
 
@@ -1195,13 +1196,13 @@
     const profile = settings.restaurant;
     const form = $('#profileForm');
     if (form && !form.contains(document.activeElement)) {
-      fval(form, 'name') = profile.name || '';
-      fval(form, 'tagline') = profile.tagline || '';
-      fval(form, 'phone') = profile.phone || '';
-      fval(form, 'email') = profile.email || '';
-      fval(form, 'address') = profile.address || '';
-      fval(form, 'hours') = profile.hours || '';
-      fval(form, 'instagram') = profile.instagram || '';
+      setVal(form, 'name', profile.name || '');
+      setVal(form, 'tagline', profile.tagline || '');
+      setVal(form, 'phone', profile.phone || '');
+      setVal(form, 'email', profile.email || '');
+      setVal(form, 'address', profile.address || '');
+      setVal(form, 'hours', profile.hours || '');
+      setVal(form, 'instagram', profile.instagram || '');
     }
     const billing = $('#billingForm');
     if (billing && !billing.contains(document.activeElement)) {
