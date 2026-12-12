@@ -465,6 +465,10 @@
         trend: ordChange, trendText: 'vs yesterday', spark: sparkline(orderSeries, 'var(--gold)'), foot: `${stats.today.live} still live`
       },
       {
+        label: 'Total orders', value: Store.formatNumber(Store.getOrders().length), icon: 'receipt', tint: 'var(--info)',
+        trend: null, foot: 'All recorded orders'
+      },
+      {
         label: 'Average check', value: fmtMoney(stats.today.avgCheck), icon: 'chart', tint: 'var(--info)',
         trend: checkChange, trendText: 'vs yesterday', spark: sparkline(stats.trend.map(d => d.orders ? d.revenue / d.orders : 0), 'var(--info)'), foot: 'Per paid order'
       },
@@ -482,13 +486,13 @@
           <span class="kpi-icon">${icon(card.icon)}</span>
         </div>
         <div class="kpi-value">${card.value}</div>
-        <div class="kpi-foot">
+        ${card.trend == null ? '' : `<div class="kpi-foot">
           <span class="kpi-trend">
             <span class="${card.trend >= 0 ? 'up' : 'down'}">${card.trend >= 0 ? '↑' : '↓'} ${Math.abs(card.trend)}%</span>
             ${esc(card.trendText)}
           </span>
           ${card.spark || ''}
-        </div>
+        </div>`}
         ${card.bar != null ? `<div class="kpi-bar"><span style="width:${Math.min(100, card.bar)}%"></span></div>` : `<div class="kpi-trend" style="margin-top:8px">${esc(card.foot)}</div>`}
       </article>`).join('');
   }
