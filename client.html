@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="zellige" data-mode="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Dar Zellige — Guest table screen for browsing the menu, ordering, and live kitchen tracking.">
+  <title>Table · Dar Zellige</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c1522a'/%3E%3Cpath d='M32 8l6 12 13 0 7 12-7 12-13 0-6 12-6-12-13 0-7-12 7-12 13 0z' fill='none' stroke='%23fff8f1' stroke-width='3'/%3E%3C/svg%3E">
+  <script src="js/data.js"></script>
+  <link rel="stylesheet" href="css/theme.css">
+  <style>
+    /* Client page layout — extends theme.css tokens without modifying shared files */
+    .client-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      min-height: 70px;
+      padding: 10px clamp(16px, 3vw, 32px);
+      border-bottom: 1px solid var(--line);
+      background: color-mix(in srgb, var(--surface) 90%, transparent);
+      backdrop-filter: blur(14px);
+    }
+    .client-topbar-left,
+    .client-topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .client-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .client-brand .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+    }
+    .client-brand .brand-mark svg { width: 21px; height: 21px; }
+    .client-brand .brand-word strong { font-size: 1.12rem; }
+
+    .lang-toggle {
+      display: inline-flex;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface-sunken);
+    }
+    .lang-toggle button {
+      height: 28px;
+      padding: 0 10px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--ink-3);
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      transition: background 0.18s, color 0.18s;
+    }
+    .lang-toggle button.is-active {
+      background: var(--accent);
+      color: var(--accent-contrast);
+    }
+
+    .client-wrap {
+      width: min(1420px, 100%);
+      margin: 0 auto;
+      padding: 24px clamp(16px, 3vw, 32px) 64px;
+    }
+
+    /* Editorial hero */
+    .guest-hero {
+      position: relative;
+      overflow: hidden;
+      border-radius: var(--radius-xl);
+      background:
+        linear-gradient(120deg, rgba(16, 22, 18, 0.86) 0%, rgba(16, 22, 18, 0.56) 55%, rgba(16, 22, 18, 0.34) 100%),
+        url('img/hero.jpg') center / cover no-repeat;
+      color: #fbf6ed;
+      padding: clamp(28px, 4.5vw, 54px);
+      box-shadow: var(--shadow-md);
+      margin-bottom: 24px;
+    }
+    .guest-hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      opacity: 0.14;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%23f5eee2' stroke-width='0.7'%3E%3Cpath d='M48 4 60 24 84 24 72 44 84 64 60 64 48 84 36 64 12 64 24 44 12 24 36 24Z'/%3E%3Ccircle cx='48' cy='44' r='7'/%3E%3C/g%3E%3C/svg%3E");
+      background-size: 96px 96px;
+    }
+    .guest-hero-inner {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
+      gap: 28px;
+      align-items: end;
+    }
+    .guest-hero .eyebrow { color: rgba(251, 246, 237, 0.78); }
+    .guest-hero .eyebrow::before { background: var(--gold); }
+    .guest-hero h1 {
+      color: #fbf6ed;
+      font-size: clamp(2rem, 3.6vw, 3.1rem);
+      margin-top: 6px;
+      line-height: 1.04;
+    }
+    .guest-hero h1 em {
+      color: #e6c47f;
+      font-style: italic;
+      font-weight: 500;
+    }
+    .guest-hero-sub {
+      max-width: 540px;
+      margin-top: 12px;
+      color: rgba(251, 246, 237, 0.8);
+      font-size: 0.92rem;
+    }
+    .guest-hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 22px;
+    }
+    .hero-btn-ghost {
+      border-color: rgba(251, 246, 237, 0.34);
+      background: rgba(22, 33, 27, 0.45);
+      color: #fbf6ed;
+      backdrop-filter: blur(8px);
+    }
+    .hero-btn-ghost:hover {
+      background: rgba(251, 246, 237, 0.16);
+      border-color: rgba(251, 246, 237, 0.6);
+      color: #fff;
+    }
+    .hero-info-card {
+      padding: 18px 20px;
+      border: 1px solid rgba(251, 246, 237, 0.2);
+      border-radius: 18px;
+      background: rgba(20, 28, 23, 0.56);
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: rgba(251, 246, 237, 0.86);
+    }
+    .hero-info-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+    }
+    .hero-info-row .icon {
+      width: 15px;
+      height: 15px;
+      color: #e6c47f;
+      margin-top: 2px;
+      flex: 0 0 auto;
+    }
+
+    /* Info + Specialties strip */
+    .welcome-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .welcome-card {
+      padding: 18px 20px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      box-shadow: var(--shadow-xs);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .welcome-card h3 { font-size: 1.06rem; }
+    .welcome-card p { color: var(--ink-2); font-size: 0.82rem; line-height: 1.55; }
+    .how-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      counter-reset: step;
+    }
+    .how-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 0.8rem;
+      color: var(--ink-2);
+    }
+    .how-list li::before {
+      counter-increment: step;
+      content: counter(step);
+      display: grid;
+      place-items: center;
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+      font-size: 0.68rem;
+      font-weight: 800;
+      flex: 0 0 auto;
+      margin-top: 1px;
+    }
+    .spec-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .spec-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .spec-row img {
+      width: 54px;
+      height: 42px;
+      border-radius: 9px;
+      object-fit: cover;
+      border: 1px solid var(--line);
+      flex: 0 0 auto;
+    }
+    .spec-copy {
+      flex: 1;
+      min-width: 0;
+    }
+    .spec-copy strong {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .spec-copy span {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--ink-3);
+    }
+
+    /* Main ordering layout */
+    .order-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 390px;
+      gap: 24px;
+      align-items: start;
+      scroll-margin-top: 86px;
+    }
+    .section-kicker {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 22px 0 12px;
+    }
+    .section-kicker:first-child { margin-top: 4px; }
+    .section-kicker h2 { font-size: 1.35rem; }
+    .section-kicker span { color: var(--ink-3); font-size: 0.78rem; }
+
+    .dish-card.is-clickable { cursor: pointer; }
+    .dish-in-cart {
+      position: absolute;
+      top: 11px;
+      right: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--accent-contrast);
+      font-size: 0.66rem;
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+    .dish-prep {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--ink-3);
+      font-size: 0.68rem;
+      font-weight: 600;
+    }
+    .dish-prep .icon { width: 12px; height: 12px; }
+
+    /* Right sticky sidebar */
+    .guest-sidebar {
+      position: sticky;
+      top: 86px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      scroll-margin-top: 86px;
+    }
+    .side-panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      box-shadow: var(--shadow-xs);
+      overflow: hidden;
+    }
+    .side-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-sunken);
+    }
+    .side-head h3 { font-size: 1.04rem; }
+    .side-body { padding: 16px 18px; }
+
+    /* Cart items */
+    .cart-empty {
+      text-align: center;
+      padding: 20px 10px;
+      color: var(--ink-3);
+      font-size: 0.82rem;
+    }
+    .cart-line {
+      padding: 10px 0;
+      border-bottom: 1px dashed var(--line);
+    }
+    .cart-line:first-child { padding-top: 0; }
+    .cart-line:last-child { border-bottom: 0; }
+    .cart-line-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .cart-thumb {
+      width: 42px;
+      height: 42px;
+      border-radius: 9px;
+      object-fit: cover;
+      border: 1px solid var(--line);
+      flex: 0 0 auto;
+    }
+    .cart-line-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .cart-line-info strong {
+      display: block;
+      font-size: 0.82rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cart-line-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.72rem;
+      color: var(--ink-3);
+      margin-top: 2px;
+    }
+    .qty-ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
+    .qty-ctrl button {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--line-strong);
+      border-radius: 50%;
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 800;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .qty-ctrl button:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+    }
+    .qty-ctrl span {
+      min-width: 18px;
+      text-align: center;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+    .unit-notes-box {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .unit-notes-box .input {
+      min-height: 34px;
+      padding: 6px 10px;
+      font-size: 0.76rem;
+    }
+
+    .cart-totals {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface-sunken);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.78rem;
+      color: var(--ink-2);
+    }
+    .cart-totals-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .cart-totals-row.is-total {
+      margin-top: 6px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line-strong);
+      color: var(--ink);
+      font-size: 0.94rem;
+      font-weight: 800;
+    }
+
+    .pay-choice {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 12px 0 10px;
+    }
+    .pay-option {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface);
+      text-align: left;
+      transition: border-color 0.18s, background 0.18s;
+    }
+    .pay-option:hover {
+      border-color: var(--line-strong);
+      background: var(--surface-sunken);
+    }
+    .pay-option.is-active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: var(--ring);
+    }
+    .pay-option strong { font-size: 0.78rem; color: var(--ink); }
+    .pay-option span { font-size: 0.67rem; color: var(--ink-3); }
+
+    /* Live order tracker */
+    .track-card {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .track-card:first-child { padding-top: 0; }
+    .track-card:last-child { border-bottom: 0; padding-bottom: 0; }
+    .track-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .track-id {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .track-time {
+      font-size: 0.7rem;
+      color: var(--ink-3);
+      font-weight: 600;
+    }
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      margin: 10px 0 8px;
+    }
+    .step-cell { text-align: center; }
+    .step-bar {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--line);
+      margin-bottom: 4px;
+    }
+    .step-cell.is-done .step-bar { background: var(--success); }
+    .step-cell.is-current .step-bar { background: var(--accent); }
+    .step-lbl {
+      font-size: 0.6rem;
+      color: var(--ink-3);
+      line-height: 1.15;
+    }
+    .step-cell.is-done .step-lbl { color: var(--success); font-weight: 700; }
+    .step-cell.is-current .step-lbl { color: var(--ink); font-weight: 800; }
+
+    .track-items {
+      font-size: 0.76rem;
+      color: var(--ink-2);
+      line-height: 1.45;
+    }
+    .track-notes {
+      margin-top: 4px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: var(--gold-soft);
+      color: var(--warning);
+      font-size: 0.7rem;
+      line-height: 1.4;
+    }
+    .track-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 0.75rem;
+      color: var(--ink-2);
+    }
+
+    /* Call manager */
+    .reason-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .reason-chip {
+      padding: 5px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface-sunken);
+      color: var(--ink-2);
+      font-size: 0.7rem;
+      font-weight: 700;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .reason-chip:hover,
+    .reason-chip.is-active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+    }
+    [data-mode='dark'] .reason-chip.is-active,
+    [data-mode='dark'] .reason-chip:hover {
+      color: color-mix(in srgb, var(--accent) 55%, #fff);
+    }
+    .call-item {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--gold);
+      border-radius: 10px;
+      background: var(--surface-sunken);
+      font-size: 0.74rem;
+    }
+    .call-item.is-resolved {
+      border-left-color: var(--success);
+      opacity: 0.78;
+    }
+    .call-item-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 700;
+    }
+    .call-item-sub {
+      margin-top: 2px;
+      color: var(--ink-3);
+      font-size: 0.7rem;
+    }
+
+    .empty-menu-box {
+      padding: 36px 20px;
+      border: 1px dashed var(--line-strong);
+      border-radius: 16px;
+      background: var(--surface);
+      text-align: center;
+      color: var(--ink-3);
+    }
+
+    @media (max-width: 1080px) {
+      .order-workspace {
+        grid-template-columns: 1fr;
+      }
+      .guest-sidebar {
+        position: static;
+      }
+      .guest-hero-inner {
+        grid-template-columns: 1fr;
+      }
+      .welcome-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- SVG Icon Sprite -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.81.3 1.6.54 2.36a2 2 0 0 1-.45 2.11L8 9.46a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.76.24 1.55.42 2.36.54A2 2 0 0 1 22 16.92z"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
+    <symbol id="i-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></symbol>
+  </svg>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Sticky Topbar -->
+  <header class="client-topbar">
+    <div class="client-topbar-left">
+      <a class="client-brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M12 2.6 14.6 8l5.9.7-4.4 4 1.2 5.8L12 15.6 6.7 18.5 7.9 12.7 3.5 8.7 9.4 8Z"/>
+            <circle cx="12" cy="11" r="2.1"/>
+          </svg>
+        </span>
+        <span class="brand-word">
+          <strong data-brand-name>Dar Zellige</strong>
+          <span data-brand-tagline>Modern Moroccan kitchen</span>
+        </span>
+      </a>
+      <span class="live-pill">
+        <span class="live-dot"></span>
+        <span id="tablePillText">Table 3 · Main Hall</span>
+      </span>
+    </div>
+
+    <div class="client-topbar-right">
+      <div class="lang-toggle" role="group" aria-label="Language">
+        <button type="button" data-lang="en" class="is-active">EN</button>
+        <button type="button" data-lang="fr">FR</button>
+      </div>
+      <button class="btn-icon" id="modeToggle" type="button" aria-label="Toggle dark mode" title="Light / Dark">
+        <svg class="icon"><use href="#i-moon"></use></svg>
+      </button>
+      <a href="#cartPanel" class="btn btn-soft btn-sm">
+        <svg class="icon icon-sm"><use href="#i-bag"></use></svg>
+        <span data-i18n="navCart">Order</span>
+        <span class="badge badge-accent no-dot" id="navCartCount">0</span>
+      </a>
+      <a href="index.html" class="btn btn-secondary btn-sm">
+        <svg class="icon icon-sm"><use href="#i-logout"></use></svg>
+        <span data-i18n="switchTable">Change table</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="client-wrap" id="top">
+    <!-- Hero Presentation -->
+    <section class="guest-hero">
+      <div class="guest-hero-inner">
+        <div>
+          <p class="eyebrow" id="heroEyebrow">Marhba · Welcome to Dar Zellige</p>
+          <h1 id="heroHeadline">A modern Moroccan table,<br><em>served at your pace.</em></h1>
+          <p class="guest-hero-sub" id="heroSub">Slow-cooked clay tagines, hand-rolled couscous, orange blossom pastries and fresh Atlas mint tea — crafted daily in Casablanca.</p>
+          <div class="guest-hero-actions">
+            <a href="#menuSection" class="btn btn-primary btn-lg" data-i18n="ctaMenu">Request the menu</a>
+            <a href="#callPanel" class="btn btn-lg hero-btn-ghost">
+              <svg class="icon icon-sm"><use href="#i-bell"></use></svg>
+              <span data-i18n="ctaCall">Call the manager</span>
+            </a>
+          </div>
+        </div>
+        <div class="hero-info-card">
+          <div class="hero-info-row">
+            <svg class="icon"><use href="#i-pin"></use></svg>
+            <span id="infoAddress">12 Rue des Orangers, Gauthier, Casablanca</span>
+          </div>
+          <div class="hero-info-row">
+            <svg class="icon"><use href="#i-clock"></use></svg>
+            <span id="infoHours">Mon – Sun · 12:00 – 23:00</span>
+          </div>
+          <div class="hero-info-row">
+            <svg class="icon"><use href="#i-phone"></use></svg>
+            <span id="infoPhone">+212 5 22 45 89 10</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Presentation + How it works + Chef's Signatures -->
+    <section class="welcome-grid">
+      <article class="welcome-card">
+        <h3 data-i18n="aboutTitle">Our house</h3>
+        <p data-i18n="aboutText">Set in a warm courtyard of handcrafted zellige and cedarwood, Dar Zellige celebrates Moroccan family recipes with seasonal produce, freshly ground spices and attentive hospitality.</p>
+      </article>
+
+      <article class="welcome-card">
+        <h3 data-i18n="howTitle">How it works</h3>
+        <ol class="how-list">
+          <li data-i18n="how1">Browse the menu and click any dish to add it to your table order.</li>
+          <li data-i18n="how2">Add specific notes per dish (allergies, no coriander…) and pick card at table or cash at reception.</li>
+          <li data-i18n="how3">Follow every kitchen stage live on your screen or call the manager anytime.</li>
+        </ol>
+      </article>
+
+      <article class="welcome-card">
+        <h3 data-i18n="sigTitle">Chef's signatures</h3>
+        <div class="spec-list" id="signatureList"></div>
+      </article>
+    </section>
+
+    <!-- Menu + Sticky Cart / Tracking / Call Manager -->
+    <section class="order-workspace" id="menuSection">
+      <div>
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <div class="chips" id="catChips"></div>
+          </div>
+          <div class="toolbar-right">
+            <div class="search">
+              <svg class="icon icon-sm"><use href="#i-search"></use></svg>
+              <input class="input" id="menuSearch" type="search" placeholder="Search dishes, ingredients...">
+            </div>
+          </div>
+        </div>
+
+        <div id="menuContainer"></div>
+      </div>
+
+      <aside class="guest-sidebar">
+        <!-- Cart Panel -->
+        <section class="side-panel" id="cartPanel">
+          <div class="side-head">
+            <h3 data-i18n="cartTitle">Your order</h3>
+            <button type="button" class="link" id="clearCartBtn" hidden data-i18n="clearCart">Clear</button>
+          </div>
+          <div class="side-body">
+            <div id="cartItems"></div>
+            <div id="cartTotals"></div>
+
+            <div class="field" style="margin-top:12px">
+              <label data-i18n="payMethodLabel">Payment method</label>
+              <div class="pay-choice" role="radiogroup" aria-label="Payment method">
+                <button type="button" class="pay-option is-active" data-pay="card" aria-checked="true">
+                  <strong data-i18n="payCard">Card (at table)</strong>
+                  <span data-i18n="payCardSub">Instant payment</span>
+                </button>
+                <button type="button" class="pay-option" data-pay="cash" aria-checked="false">
+                  <strong data-i18n="payCash">Cash (reception)</strong>
+                  <span data-i18n="payCashSub">Pay at counter</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="field" style="margin-top:8px">
+              <label for="orderNote" data-i18n="orderNoteLabel">Order note (optional)</label>
+              <textarea class="textarea" id="orderNote" style="min-height:66px" placeholder="e.g. Bring drinks first, birthday candle..."></textarea>
+            </div>
+
+            <button type="button" class="btn btn-primary" id="submitOrderBtn" style="width:100%;margin-top:12px" data-i18n="submitCardBtn">Pay by card &amp; order</button>
+            <p class="hint" id="payHint" style="margin-top:8px"></p>
+          </div>
+        </section>
+
+        <!-- Order Tracking Panel -->
+        <section class="side-panel" id="trackPanel">
+          <div class="side-head">
+            <h3 data-i18n="trackTitle">Live order tracking</h3>
+            <span class="badge no-dot" id="trackCount">0</span>
+          </div>
+          <div class="side-body" id="trackList"></div>
+        </section>
+
+        <!-- Call Manager Panel -->
+        <section class="side-panel" id="callPanel">
+          <div class="side-head">
+            <h3 data-i18n="callTitle">Call the manager</h3>
+            <svg class="icon icon-sm" style="color:var(--gold)"><use href="#i-bell"></use></svg>
+          </div>
+          <div class="side-body">
+            <div class="reason-chips" id="reasonChips"></div>
+            <div class="field">
+              <textarea class="textarea" id="callNote" style="min-height:64px" placeholder="Optional details..."></textarea>
+            </div>
+            <button type="button" class="btn btn-dark" id="callBtn" style="width:100%;margin-top:10px" data-i18n="callSubmitBtn">Notify the manager</button>
+            <div id="callList"></div>
+          </div>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <!-- Card Payment Modal -->
+  <div class="modal-backdrop" id="cardModal" hidden>
+    <div class="modal is-narrow" role="dialog" aria-modal="true" aria-labelledby="cardModalTitle">
+      <div class="modal-head">
+        <div>
+          <h2 id="cardModalTitle" data-i18n="cardModalTitle">Card payment</h2>
+          <p id="cardModalSub"></p>
+        </div>
+        <button type="button" class="modal-close" id="closeCardModal" aria-label="Close">
+          <svg class="icon icon-sm"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+      <form id="cardPayForm" novalidate>
+        <div class="modal-body">
+          <div class="order-summary" style="width:100%;margin:0 0 16px" id="modalTotals"></div>
+          <div class="form-grid">
+            <div class="field span-2">
+              <label for="cardHolder" data-i18n="cardHolder">Cardholder name</label>
+              <input class="input" id="cardHolder" type="text" placeholder="e.g. Nadia Benali" required>
+            </div>
+            <div class="field span-2">
+              <label for="cardNumber" data-i18n="cardNumber">Card number</label>
+              <input class="input" id="cardNumber" type="text" inputmode="numeric" maxlength="19" placeholder="4532 •••• •••• 1234" required>
+            </div>
+            <div class="field">
+              <label for="cardExp" data-i18n="cardExp">Expiry</label>
+              <input class="input" id="cardExp" type="text" maxlength="5" placeholder="09/28" required>
+            </div>
+            <div class="field">
+              <label for="cardCvv" data-i18n="cardCvv">CVV</label>
+              <input class="input" id="cardCvv" type="text" inputmode="numeric" maxlength="4" placeholder="428" required>
+            </div>
+          </div>
+          <div class="form-error modal-error" id="cardError" hidden></div>
+          <button type="button" class="link" id="fillDemoCard" style="margin-top:10px" data-i18n="fillDemoCard">Fill demo card details</button>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-secondary" id="cancelCardModal" data-i18n="cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="confirmCardPay">
+            <svg class="icon icon-sm"><use href="#i-card"></use></svg>
+            <span data-i18n="confirmPay">Confirm payment</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/client.js"></script>
+</body>
+</html>

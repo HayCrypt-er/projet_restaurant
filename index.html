@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="zellige" data-mode="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Dar Zellige — Table ordering portal and staff sign-in.">
+  <title>Welcome · Dar Zellige</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c1522a'/%3E%3Cpath d='M32 8l6 12 13 0 7 12-7 12-13 0-6 12-6-12-13 0-7-12 7-12 13 0z' fill='none' stroke='%23fff8f1' stroke-width='3'/%3E%3C/svg%3E">
+  <script src="js/data.js"></script>
+  <link rel="stylesheet" href="css/theme.css">
+  <style>
+    .login-panel {
+      position: relative;
+    }
+    .portal-controls {
+      position: absolute;
+      top: 22px;
+      right: 24px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 5;
+    }
+    .lang-toggle {
+      display: inline-flex;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface);
+      box-shadow: var(--shadow-xs);
+    }
+    .lang-toggle button {
+      height: 30px;
+      padding: 0 11px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--ink-3);
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      transition: background 0.18s, color 0.18s;
+    }
+    .lang-toggle button.is-active {
+      background: var(--accent);
+      color: var(--accent-contrast);
+    }
+    .portal-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      padding: 5px;
+      margin-bottom: 22px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface-sunken);
+    }
+    .portal-tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 40px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--ink-2);
+      font-size: 0.8rem;
+      font-weight: 700;
+      transition: background 0.18s, color 0.18s, box-shadow 0.18s;
+    }
+    .portal-tab .icon { width: 15px; height: 15px; }
+    .portal-tab.is-active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-xs);
+    }
+    .table-pick-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 2px;
+    }
+    .table-pick {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface);
+      text-align: left;
+      transition: border-color 0.18s, background 0.18s, transform 0.15s;
+    }
+    .table-pick:hover {
+      border-color: var(--line-strong);
+      background: var(--surface-sunken);
+    }
+    .table-pick.is-selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: var(--ring);
+    }
+    .table-pick strong {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--ink);
+    }
+    .table-pick span {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--ink-3);
+    }
+    .demo-accounts-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .demo-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface);
+      text-align: left;
+      transition: border-color 0.18s, background 0.18s;
+    }
+    .demo-pill:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .demo-pill strong {
+      font-size: 0.72rem;
+      color: var(--ink);
+    }
+    .demo-pill code {
+      margin-top: 2px;
+      font-size: 0.64rem;
+      color: var(--ink-3);
+    }
+    .quick-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+    .quick-links .btn {
+      flex: 1 1 auto;
+    }
+    @media (max-width: 960px) {
+      .portal-controls {
+        position: static;
+        justify-content: flex-end;
+        margin-bottom: 16px;
+      }
+    }
+    @media (max-width: 480px) {
+      .table-pick-grid,
+      .demo-accounts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+    <symbol id="i-table" viewBox="0 0 24 24"><path d="M4 10h16"/><path d="M6 10V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/><path d="M5 10v6"/><path d="M19 10v6"/><path d="M9 20v-4"/><path d="M15 20v-4"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-utensils" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h1a2 2 0 0 0 2-2V2"/><path d="M6 2v20"/><path d="M18 2c-2 2-3 4.5-3 7 0 2 1 3.5 3 4v9"/><path d="M18 2c2 2 3 4.5 3 7 0 2-1 3.5-3 4"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></symbol>
+    <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></symbol>
+  </svg>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="true"></div>
+
+  <section class="login-shell">
+    <!-- Left editorial hero -->
+    <div class="login-art">
+      <div class="login-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M12 2.6 14.6 8l5.9.7-4.4 4 1.2 5.8L12 15.6 6.7 18.5 7.9 12.7 3.5 8.7 9.4 8Z"/>
+            <circle cx="12" cy="11" r="2.1"/>
+          </svg>
+        </span>
+        <span class="brand-word">
+          <strong data-brand-name>Dar Zellige</strong>
+          <span data-brand-tagline>Modern Moroccan kitchen</span>
+        </span>
+      </div>
+
+      <div class="login-art-copy">
+        <p class="eyebrow" id="artEyebrow">Casablanca · Since 2018</p>
+        <h1 id="artTitle">Order from your table.<br><em>Savour the moment.</em></h1>
+        <p id="artDesc">Browse our seasonal Moroccan menu, customize every dish to your taste, choose card or cash payment, and follow your kitchen progress live.</p>
+        <div class="login-features">
+          <span class="login-feature"><svg class="icon"><use href="#i-utensils"></use></svg> <span data-i18n="featMenu">Seasonal menu</span></span>
+          <span class="login-feature"><svg class="icon"><use href="#i-sparkles"></use></svg> <span data-i18n="featNotes">Per-dish notes</span></span>
+          <span class="login-feature"><svg class="icon"><use href="#i-clock"></use></svg> <span data-i18n="featTrack">Live tracking</span></span>
+          <span class="login-feature"><svg class="icon"><use href="#i-message"></use></svg> <span data-i18n="featCall">Call manager</span></span>
+        </div>
+      </div>
+
+      <div class="login-footnote">
+        <span id="artAddress">12 Rue des Orangers, Gauthier, Casablanca</span>
+        <span id="artHours">Mon – Sun · 12:00 – 23:00</span>
+      </div>
+    </div>
+
+    <!-- Right portal panel -->
+    <div class="login-panel">
+      <div class="portal-controls">
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button type="button" data-lang="en" class="is-active">EN</button>
+          <button type="button" data-lang="fr">FR</button>
+        </div>
+        <button class="btn-icon" id="modeToggle" type="button" aria-label="Toggle dark mode" title="Toggle light / dark">
+          <svg class="icon"><use href="#i-moon"></use></svg>
+        </button>
+      </div>
+
+      <div class="login-card">
+        <div class="login-card-head">
+          <p class="eyebrow" data-i18n="portalEyebrow">Dar Zellige Portal</p>
+          <h2 data-i18n="portalTitle">Welcome</h2>
+          <p data-i18n="portalSub">Select a table screen for guests or sign in with a staff account.</p>
+        </div>
+
+        <div class="portal-tabs" role="tablist">
+          <button type="button" class="portal-tab is-active" id="tabGuest" role="tab" aria-selected="true" data-tab="guest">
+            <svg class="icon"><use href="#i-table"></use></svg>
+            <span data-i18n="tabGuest">Guest table</span>
+          </button>
+          <button type="button" class="portal-tab" id="tabStaff" role="tab" aria-selected="false" data-tab="staff">
+            <svg class="icon"><use href="#i-users"></use></svg>
+            <span data-i18n="tabStaff">Staff sign-in</span>
+          </button>
+        </div>
+
+        <!-- TAB 1: Guest Table -->
+        <form class="login-form" id="guestForm" novalidate>
+          <div class="field">
+            <label for="guestName">
+              <span data-i18n="guestNameLabel">Guest name (optional)</span>
+            </label>
+            <input class="input" id="guestName" type="text" placeholder="e.g. Nadia, Table 3..." autocomplete="name">
+          </div>
+
+          <div class="field">
+            <label>
+              <span data-i18n="selectTableLabel">Choose your table</span>
+              <span class="hint" id="selectedTableHint"></span>
+            </label>
+            <div class="table-pick-grid" id="tablePickGrid"></div>
+          </div>
+
+          <button class="btn btn-primary login-submit" id="openTableBtn" type="submit">
+            <span data-i18n="openTableBtn">Open table screen</span>
+            <svg class="icon"><use href="#i-arrow-right"></use></svg>
+          </button>
+        </form>
+
+        <!-- TAB 2: Staff Login -->
+        <form class="login-form" id="staffForm" hidden novalidate>
+          <div class="field">
+            <label for="staffUser" data-i18n="userLabel">Username</label>
+            <div class="input-with-icon">
+              <svg class="icon"><use href="#i-users"></use></svg>
+              <input class="input" id="staffUser" type="text" placeholder="admin / reception / chef" autocomplete="username" required>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="staffPass" data-i18n="passLabel">Password</label>
+            <div class="password-wrap">
+              <input class="input" id="staffPass" type="password" placeholder="Enter your password" autocomplete="current-password" required>
+              <button class="password-toggle" id="togglePass" type="button" aria-label="Show password">
+                <svg class="icon"><use href="#i-eye"></use></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="login-error" id="staffError" role="alert"></div>
+
+          <button class="btn btn-primary login-submit" type="submit" data-i18n="signInBtn">Sign in</button>
+
+          <div class="login-demo">
+            <div class="login-demo-title">
+              <span data-i18n="demoAccounts">Demo staff accounts (click to fill)</span>
+            </div>
+            <div class="demo-accounts-grid" id="demoAccounts"></div>
+          </div>
+        </form>
+
+        <!-- Quick navigation strip -->
+        <div class="quick-links">
+          <a class="btn btn-secondary btn-sm" id="quickClientLink" href="client.html?table=T03" data-i18n="quickClient">Guest demo</a>
+          <a class="btn btn-ghost btn-sm" href="reception.html" data-i18n="quickReception">Reception</a>
+          <a class="btn btn-ghost btn-sm" href="chef.html" data-i18n="quickChef">Kitchen</a>
+          <a class="btn btn-ghost btn-sm" href="admin.html" data-i18n="quickAdmin">Admin</a>
+        </div>
+
+        <p class="login-meta" data-i18n="portalMeta">Shared localStorage demo — changes sync live across open tabs.</p>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const Store = window.RestaurantStore;
+      const LANG_KEY = 'dz.v1.lang';
+      const GUEST_KEY = 'dz.v1.guest';
+
+      const I18N = {
+        en: {
+          pageTitle: 'Welcome · Dar Zellige',
+          artEyebrow: 'Casablanca · Since 2018',
+          artTitle: 'Order from your table.<br><em>Savour the moment.</em>',
+          artDesc: 'Browse our seasonal Moroccan menu, customize every dish to your taste, choose card or cash payment, and follow your kitchen progress live.',
+          featMenu: 'Seasonal menu',
+          featNotes: 'Per-dish notes',
+          featTrack: 'Live tracking',
+          featCall: 'Call manager',
+          portalEyebrow: 'Dar Zellige Portal',
+          portalTitle: 'Welcome',
+          portalSub: 'Select a table screen for guests or sign in with a staff account.',
+          tabGuest: 'Guest table',
+          tabStaff: 'Staff sign-in',
+          guestNameLabel: 'Guest name (optional)',
+          guestNamePh: 'e.g. Nadia, Table 3...',
+          selectTableLabel: 'Choose your table',
+          openTableBtn: 'Open table screen',
+          userLabel: 'Username',
+          passLabel: 'Password',
+          passPh: 'Enter your password',
+          signInBtn: 'Sign in',
+          demoAccounts: 'Demo staff accounts (click to fill)',
+          quickClient: 'Guest demo',
+          quickReception: 'Reception',
+          quickChef: 'Kitchen',
+          quickAdmin: 'Admin',
+          portalMeta: 'Shared localStorage demo — changes sync live across open tabs.',
+          seats: 'seats',
+          status: { free: 'Free', occupied: 'Occupied', reserved: 'Reserved', cleaning: 'Cleaning' },
+          zones: { 'Main Hall': 'Main Hall', Terrace: 'Terrace', Garden: 'Garden' },
+          roles: { admin: 'Admin', manager: 'Manager', reception: 'Reception', chef: 'Chef', waiter: 'Waiter' },
+          errEmpty: 'Please enter both username and password.'
+        },
+        fr: {
+          pageTitle: 'Bienvenue · Dar Zellige',
+          artEyebrow: 'Casablanca · Depuis 2018',
+          artTitle: 'Commandez à table.<br><em>Savourez l’instant.</em>',
+          artDesc: 'Découvrez notre carte marocaine de saison, personnalisez chaque plat, réglez par carte ou espèces et suivez la préparation en direct.',
+          featMenu: 'Carte de saison',
+          featNotes: 'Notes par plat',
+          featTrack: 'Suivi en direct',
+          featCall: 'Appeler le responsable',
+          portalEyebrow: 'Portail Dar Zellige',
+          portalTitle: 'Bienvenue',
+          portalSub: 'Choisissez un écran de table pour les clients ou connectez-vous au staff.',
+          tabGuest: 'Écran client',
+          tabStaff: 'Personnel',
+          guestNameLabel: 'Nom du client (optionnel)',
+          guestNamePh: 'ex. Nadia, Table 3...',
+          selectTableLabel: 'Choisissez votre table',
+          openTableBtn: 'Ouvrir l’écran de table',
+          userLabel: 'Identifiant',
+          passLabel: 'Mot de passe',
+          passPh: 'Entrez votre mot de passe',
+          signInBtn: 'Connexion',
+          demoAccounts: 'Comptes démo du staff (cliquer pour remplir)',
+          quickClient: 'Démo client',
+          quickReception: 'Réception',
+          quickChef: 'Cuisine',
+          quickAdmin: 'Admin',
+          portalMeta: 'Démo partagée via localStorage — synchronisation en direct entre onglets.',
+          seats: 'places',
+          status: { free: 'Libre', occupied: 'Occupée', reserved: 'Réservée', cleaning: 'Nettoyage' },
+          zones: { 'Main Hall': 'Grande Salle', Terrace: 'Terrasse', Garden: 'Jardin' },
+          roles: { admin: 'Admin', manager: 'Manager', reception: 'Réception', chef: 'Chef', waiter: 'Serveur' },
+          errEmpty: 'Veuillez renseigner un identifiant et un mot de passe.'
+        }
+      };
+
+      const BADGE_CLASS = {
+        free: 'badge-success',
+        occupied: 'badge-accent',
+        reserved: 'badge-gold',
+        cleaning: 'badge-info'
+      };
+
+      let lang = localStorage.getItem(LANG_KEY) === 'fr' ? 'fr' : 'en';
+      let selectedTableId = 'T03';
+
+      function t(key) {
+        return I18N[lang][key] || I18N.en[key] || key;
+      }
+
+      function applySettings() {
+        const settings = Store.getSettings();
+        const r = settings.restaurant || {};
+        document.querySelectorAll('[data-brand-name]').forEach((el) => { el.textContent = r.name || 'Dar Zellige'; });
+        document.querySelectorAll('[data-brand-tagline]').forEach((el) => { el.textContent = r.tagline || 'Modern Moroccan kitchen'; });
+        document.getElementById('artAddress').textContent = r.address || '';
+        document.getElementById('artHours').textContent = r.hours || '';
+        const isDark = (settings.theme && settings.theme.mode) === 'dark';
+        document.querySelector('#modeToggle use').setAttribute('href', isDark ? '#i-sun' : '#i-moon');
+      }
+
+      function renderTables() {
+        const tables = Store.getTables();
+        if (!tables.some((tb) => tb.id === selectedTableId) && tables.length) {
+          selectedTableId = tables[0].id;
+        }
+        const grid = document.getElementById('tablePickGrid');
+        grid.innerHTML = tables.map((tb) => {
+          const isSel = tb.id === selectedTableId;
+          const zoneLabel = (I18N[lang].zones && I18N[lang].zones[tb.zone]) || tb.zone;
+          const stLabel = (I18N[lang].status && I18N[lang].status[tb.status]) || tb.status;
+          return `
+            <button type="button" class="table-pick ${isSel ? 'is-selected' : ''}" data-table-id="${tb.id}">
+              <div>
+                <strong>${tb.label}</strong>
+                <span>${zoneLabel} · ${tb.seats} ${t('seats')}</span>
+              </div>
+              <span class="badge ${BADGE_CLASS[tb.status] || ''}">${stLabel}</span>
+            </button>`;
+        }).join('');
+
+        const active = tables.find((tb) => tb.id === selectedTableId);
+        document.getElementById('selectedTableHint').textContent = active ? `${active.label} (${active.id})` : '';
+        document.getElementById('quickClientLink').href = 'client.html?table=' + encodeURIComponent(selectedTableId);
+      }
+
+      function renderDemoAccounts() {
+        const accounts = Store.getAccounts().filter((a) => a.active);
+        const picks = ['admin', 'reception', 'chef']
+          .map((role) => accounts.find((a) => a.role === role))
+          .filter(Boolean);
+        document.getElementById('demoAccounts').innerHTML = picks.map((acc) => `
+          <button type="button" class="demo-pill" data-fill-u="${acc.username}" data-fill-p="${acc.password}">
+            <strong>${I18N[lang].roles[acc.role] || acc.role}</strong>
+            <code>${acc.username} / ${acc.password}</code>
+          </button>
+        `).join('');
+      }
+
+      function applyLang() {
+        document.documentElement.lang = lang;
+        document.title = t('pageTitle');
+        document.querySelectorAll('[data-lang]').forEach((btn) => {
+          btn.classList.toggle('is-active', btn.dataset.lang === lang);
+        });
+        document.getElementById('artEyebrow').textContent = t('artEyebrow');
+        document.getElementById('artTitle').innerHTML = t('artTitle');
+        document.getElementById('artDesc').textContent = t('artDesc');
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const k = el.dataset.i18n;
+          if (I18N[lang][k]) el.textContent = I18N[lang][k];
+        });
+        document.getElementById('guestName').placeholder = t('guestNamePh');
+        document.getElementById('staffPass').placeholder = t('passPh');
+        renderTables();
+        renderDemoAccounts();
+      }
+
+      // Language toggle
+      document.querySelectorAll('[data-lang]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          lang = btn.dataset.lang;
+          try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+          applyLang();
+        });
+      });
+
+      // Theme dark/light toggle synced with RestaurantStore
+      document.getElementById('modeToggle').addEventListener('click', () => {
+        const current = Store.getSettings().theme.mode || 'light';
+        Store.saveSettings({ theme: { mode: current === 'dark' ? 'light' : 'dark' } });
+        applySettings();
+      });
+
+      // Tabs: Guest vs Staff
+      const guestForm = document.getElementById('guestForm');
+      const staffForm = document.getElementById('staffForm');
+      document.querySelectorAll('.portal-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const isGuest = tab.dataset.tab === 'guest';
+          document.getElementById('tabGuest').classList.toggle('is-active', isGuest);
+          document.getElementById('tabGuest').setAttribute('aria-selected', String(isGuest));
+          document.getElementById('tabStaff').classList.toggle('is-active', !isGuest);
+          document.getElementById('tabStaff').setAttribute('aria-selected', String(!isGuest));
+          guestForm.hidden = !isGuest;
+          staffForm.hidden = isGuest;
+        });
+      });
+
+      // Table pick
+      document.getElementById('tablePickGrid').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-table-id]');
+        if (!btn) return;
+        selectedTableId = btn.dataset.tableId;
+        renderTables();
+      });
+
+      // Guest form submit
+      guestForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('guestName').value.trim();
+        try {
+          localStorage.setItem(GUEST_KEY, JSON.stringify({ tableId: selectedTableId, name }));
+        } catch (err) {}
+        window.location.href = 'client.html?table=' + encodeURIComponent(selectedTableId);
+      });
+
+      // Password toggle
+      const passInput = document.getElementById('staffPass');
+      document.getElementById('togglePass').addEventListener('click', function () {
+        const show = passInput.type === 'password';
+        passInput.type = show ? 'text' : 'password';
+        this.querySelector('use').setAttribute('href', show ? '#i-eye-off' : '#i-eye');
+      });
+
+      // Fill demo credentials
+      document.getElementById('demoAccounts').addEventListener('click', (e) => {
+        const pill = e.target.closest('[data-fill-u]');
+        if (!pill) return;
+        document.getElementById('staffUser').value = pill.dataset.fillU;
+        passInput.value = pill.dataset.fillP;
+        document.getElementById('staffError').textContent = '';
+      });
+
+      // Staff login using RestaurantStore.login
+      staffForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const err = document.getElementById('staffError');
+        const u = document.getElementById('staffUser').value.trim();
+        const p = passInput.value;
+        if (!u || !p) {
+          err.textContent = t('errEmpty');
+          return;
+        }
+        const res = Store.login(u, p);
+        if (!res.ok) {
+          err.textContent = res.error;
+          return;
+        }
+        err.textContent = '';
+        const role = res.account.role;
+        if (role === 'admin' || role === 'manager') window.location.href = 'admin.html';
+        else if (role === 'chef') window.location.href = 'chef.html';
+        else window.location.href = 'reception.html';
+      });
+
+      // Live sync with admin changes
+      Store.subscribe(() => {
+        applySettings();
+        renderTables();
+        renderDemoAccounts();
+      });
+
+      applySettings();
+      applyLang();
+    })();
+  </script>
+</body>
+</html>
